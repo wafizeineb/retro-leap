@@ -2,7 +2,7 @@
 
 - **ID:** 00-project-setup
 - **Branch:** dev
-- **Status:** In Progress
+- **Status:** Completed
 - **Created:** 2026-11-27
 
 ## Goal
@@ -16,15 +16,15 @@ Establish a software-engineering-friendly project structure, milestone workflow,
 - [x] Add local OpenCode skills for creating/finalizing milestones
 - [x] Add milestone tracking directory with one file per milestone
 - [x] Create/sync `dev` branch and reflect branches on remote
-- [ ] Create GitHub remote repository and push `main`/`dev`
+- [x] Create GitHub remote repository and push `main`/`dev`
 
 ## Acceptance Criteria
 
-- [ ] Project has clear folder structure for continued development
-- [ ] `create-milestone` skill exists and documents branch-from-dev + remote reflection rules
-- [ ] `finalize-milestone` skill exists and documents completion + merge + remote reflection rules
-- [ ] `milestones/` contains this setup milestone file
-- [ ] Remote repository contains `main` and `dev` branches
+- [x] Project has clear folder structure for continued development
+- [x] `create-milestone` skill exists and documents branch-from-dev + remote reflection rules
+- [x] `finalize-milestone` skill exists and documents completion + merge + remote reflection rules
+- [x] `milestones/` contains this setup milestone file
+- [x] Remote repository contains `main` and `dev` branches
 
 ## Notes
 
@@ -33,6 +33,6 @@ Establish a software-engineering-friendly project structure, milestone workflow,
 
 ## Completion
 
-- **Completed:** 
-- **PR/Merge:** 
-- **Summary:** 
+- **Completed:** 2026-11-27
+- **PR/Merge:** Direct setup on `dev`; remote repo created and branches pushed
+- **Summary:** Restructured project into `src/`, added milestone directory, created `create-milestone` and `finalize-milestone` skills, created public GitHub repo, and pushed `main` and `dev`.
