@@ -28,8 +28,29 @@ Collect coins, stomp slimes, avoid spikes and pits, and reach the flag at the en
 - Simple synthesized sound effects (Web Audio, no external assets)
 - Fixed-timestep game loop for consistent gameplay
 
-## Files
+## Project Structure
 
-- `index.html` - page shell and canvas
-- `style.css` - retro UI styling
-- `game.js` - game logic, rendering, input, audio
+```text
+.
+├── .opencode/
+│   └── skills/
+│       ├── create-milestone/SKILL.md
+│       └── finalize-milestone/SKILL.md
+├── milestones/
+│   └── 00-project-setup.md
+├── src/
+│   ├── game.js
+│   └── style.css
+├── index.html
+└── README.md
+```
+
+## Milestone Workflow
+
+- **One file per milestone** in `milestones/`.
+- **One dedicated feature branch per milestone**, created **only from `dev`**.
+- Use the local skills:
+  - `create-milestone` - creates the milestone file and feature branch, pushes to remote.
+  - `finalize-milestone` - updates milestone status after development, merges through `dev`, reflects remote.
+
+Recommended branch flow: `feature/<milestone-slug>` -> `dev` -> (optional release) `main`.
