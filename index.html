@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro Leap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="hud-bar" aria-hidden="true">
+      <div class="brand">RETRO LEAP</div>
+      <div class="hint">Arrows/A-D move · Space/W/Up jump · P pause · Enter start</div>
+    </header>
+
+    <main class="game-shell">
+      <canvas id="game" width="480" height="270" aria-label="Retro Leap game canvas" role="img"></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+    </main>
+
+    <footer class="footer">
+      <span>Collect all coins, stomp slimes, and reach the flag.</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
