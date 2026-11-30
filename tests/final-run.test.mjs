@@ -19,7 +19,7 @@ function makeAudio() {
   return { enabled: true, beep: () => {}, seq: () => {}, toggle: () => true, ensure: () => {} };
 }
 
-test("full platformer-to-maze run reaches victory and saves best score", () => {
+test("full platformer-to-maze-to-shooter run reaches victory and saves best score", () => {
   const game = new Game({}, makeInput(), makeAudio());
 
   game.startRun();
@@ -36,8 +36,20 @@ test("full platformer-to-maze run reaches victory and saves best score", () => {
   game.scene.player.y = exit.y + 1;
   game.scene.update(1 / 60);
 
+  assert.equal(game.state, STATE.TRANSITION);
+  assert.equal(game.scene.name, "transition");
+  game.update(2);
+
+  assert.equal(game.scene.name, "shooter");
+  assert.equal(game.state, STATE.PLAYING);
+  assert.equal(game.lives, 3);
+
+  const scoreBeforeShooter = game.score;
+  for (const invader of game.scene.invaders) invader.alive = false;
+  game.scene.update(1 / 60);
+
   assert.equal(game.state, STATE.WIN);
-  assert.ok(game.score > 500);
+  assert.ok(game.score > scoreBeforeShooter);
   assert.equal(Number(store.get("retro-leap-best")), game.best);
 });
 

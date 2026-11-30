@@ -44,7 +44,7 @@ export class MazeScene {
 
     this.exitOpen = this.level.remaining <= 0;
     if (this.exitOpen && this.overlapsExit()) {
-      this.game.winRun();
+      this.game.startTransition("shooter");
     }
   }
 

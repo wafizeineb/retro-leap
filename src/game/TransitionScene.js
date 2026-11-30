@@ -10,13 +10,17 @@ export class TransitionScene {
     this.reset();
   }
 
-  reset() {
+  reset(target = "maze") {
     this.timer = this.duration;
+    this.target = target;
   }
 
   update(dt) {
     this.timer -= dt;
-    if (this.timer <= 0) this.game.startMaze();
+    if (this.timer > 0) return;
+
+    if (this.target === "shooter") this.game.startShooter();
+    else this.game.startMaze();
   }
 
   draw(ctx) {
@@ -56,10 +60,17 @@ export class TransitionScene {
     ctx.font = "12px 'Press Start 2P', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText("ENTER THE MAZE", VIEW.W / 2, VIEW.H - 65);
+    const isShooter = this.target === "shooter";
+    ctx.fillText(isShooter ? "INVADERS INCOMING" : "ENTER THE MAZE", VIEW.W / 2, VIEW.H - 65);
     ctx.fillStyle = COLORS.text;
     ctx.font = "8px 'Press Start 2P', monospace";
-    ctx.fillText("Coins became pellets. Slimes became ghosts. Sorry.", VIEW.W / 2, VIEW.H - 45);
+    ctx.fillText(
+      isShooter
+        ? "Pellets became bullets. Grab a ship and press Space."
+        : "Coins became pellets. Slimes became ghosts. Sorry.",
+      VIEW.W / 2,
+      VIEW.H - 45,
+    );
     ctx.textAlign = "left";
   }
 }

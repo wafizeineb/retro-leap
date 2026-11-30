@@ -4,6 +4,7 @@ import { COLORS } from "../render/palette.js";
 import { drawPanel } from "../render/sprites.js";
 import { MazeScene } from "./MazeScene.js";
 import { PlatformerScene } from "./PlatformerScene.js";
+import { ShooterScene } from "./ShooterScene.js";
 import { TitleScene } from "./TitleScene.js";
 import { TransitionScene } from "./TransitionScene.js";
 
@@ -29,6 +30,7 @@ export class Game {
       platformer: new PlatformerScene(this),
       transition: new TransitionScene(this),
       maze: new MazeScene(this),
+      shooter: new ShooterScene(this),
     };
     this.scene = this.scenes.title;
   }
@@ -120,11 +122,11 @@ export class Game {
     if (this.scene.reset) this.scene.reset();
   }
 
-  reachFlag() {
+  startTransition(target) {
     if (this.state !== STATE.PLAYING) return;
     this.state = STATE.TRANSITION;
     this.scene = this.scenes.transition;
-    this.scene.reset();
+    this.scene.reset(target);
     this.audio.seq([
       { f: 392, d: 0.08, t: "triangle" },
       { f: 523, d: 0.08, t: "triangle" },
@@ -132,9 +134,23 @@ export class Game {
     ]);
   }
 
+  reachFlag() {
+    this.startTransition("maze");
+  }
+
   startMaze() {
     this.state = STATE.PLAYING;
     this.scene = this.scenes.maze;
+    this.scene.reset();
+    this.time = 0;
+    this.toast = null;
+    this.checkpoint = this.snapshot();
+    this.audio.beep(659, 0.08, "square", 0.03, 180);
+  }
+
+  startShooter() {
+    this.state = STATE.PLAYING;
+    this.scene = this.scenes.shooter;
     this.scene.reset();
     this.time = 0;
     this.toast = null;
@@ -238,7 +254,7 @@ export class Game {
       title = "RETRO LEAP";
       lines = [
         "Now with 40% more screaming",
-        "Stomp slimes, enter the maze, blame the ghosts",
+        "Stomp slimes, clear the maze, shoot the invaders",
         "Press Enter or Space to start",
         `Best score: ${this.best}`,
       ];
@@ -256,9 +272,9 @@ export class Game {
             `Lives left: ${this.lives} · press Enter to retry`,
           ];
     } else if (this.state === STATE.WIN) {
-      title = "MAZE CLEAR!";
+      title = "CROSSOVER CLEAR!";
       lines = [
-        "You escaped. The ghosts filed a complaint.",
+        "You escaped. The ghosts filed a complaint. The invaders quit.",
         `Score: ${padScore(this.score)}  Best: ${padScore(this.best)}`,
         `Time +${this.winBonus?.timeBonus ?? 0} · Coin +${this.winBonus?.coinBonus ?? 0} · Life +${this.winBonus?.lifeBonus ?? 0}`,
         "Press Enter to play again",
