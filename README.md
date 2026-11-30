@@ -1,32 +1,48 @@
-# Retro Leap
+# Retro Leap: Maze Crossover
 
-A small, polished 2D retro platformer built with plain HTML5 Canvas.
+A polished 2D retro platformer that transitions into a Pac-Man-style maze, built with plain HTML5 Canvas and ES modules.
 
 ## Play
 
-- Open `index.html` in a browser.
-- Or run a local static server from this folder and open the served URL.
+```powershell
+npm start
+```
+
+Then open `http://localhost:4173`.
+
+`index.html` can also be opened directly in some browsers, but ES modules are most reliable over HTTP.
 
 ## Controls
 
+### Platformer
 - **Move:** Arrow keys or `A` / `D`
 - **Jump:** `Space`, `W`, or `Up`
+
+### Maze
+- **Move:** Arrow keys or `WASD` (4 directions)
+
+### Global
 - **Pause:** `P` or `Esc`
 - **Start / Retry:** `Enter` or `Space`
 - **Mute:** `M`
 
-## Goal
+## Full run
 
-Collect coins, stomp slimes, avoid spikes and pits, and reach the flag at the end of the level.
+1. Platformer: collect coins, stomp slimes, avoid spikes/pits, reach the flag.
+2. Transition: short “ENTER THE MAZE” portal animation.
+3. Maze: collect every pellet, use super coins to eat ghosts, avoid normal ghosts, reach the exit.
+4. Victory: final score and persistent best score are saved.
 
 ## Features
 
-- Retro pixel-art style canvas rendering
-- Responsive page layout with CRT scanline overlay
-- Title, pause, death, and level-clear screens
-- Score, coin count, lives, timer, and persistent best score
-- Simple synthesized sound effects (Web Audio, no external assets)
-- Fixed-timestep game loop for consistent gameplay
+- Modular scene-based architecture (`title`, `platformer`, `transition`, `maze`)
+- Retro pixel-art rendering and CRT scanline overlay
+- Grid-based maze with connected corridors and impassable spike-walls
+- Ghost state machine: `normal`, `frightened`, `eaten`
+- Super coin power timer that mirrors the stomp mechanic
+- Score, pellets, lives, timer, and persistent best score
+- Synthesized Web Audio effects (no audio assets)
+- Zero-dependency local server and Node tests
 
 ## Project Structure
 
@@ -35,22 +51,82 @@ Collect coins, stomp slimes, avoid spikes and pits, and reach the flag at the en
 ├── .opencode/
 │   └── skills/
 │       ├── create-milestone/SKILL.md
-│       └── finalize-milestone/SKILL.md
+│       ├── finalize-milestone/SKILL.md
+│       ├── milestone-status/SKILL.md
+│       └── playtest-crossover/SKILL.md
 ├── milestones/
-│   └── 00-project-setup.md
+│   ├── 00-project-setup.md
+│   ├── 01-core-architecture.md
+│   ├── 02-flag-to-maze-transition.md
+│   ├── 03-maze-grid-pellets-walls.md
+│   ├── 04-ghosts-super-coin.md
+│   └── 05-crossover-polish-and-tests.md
+├── scripts/
+│   └── serve.mjs
 ├── src/
-│   ├── game.js
+│   ├── core/
+│   │   ├── audio.js
+│   │   ├── constants.js
+│   │   ├── input.js
+│   │   └── utils.js
+│   ├── game/
+│   │   ├── Game.js
+│   │   ├── Ghost.js
+│   │   ├── MazeScene.js
+│   │   ├── PlatformerScene.js
+│   │   ├── Player.js
+│   │   ├── TitleScene.js
+│   │   └── TransitionScene.js
+│   ├── levels/
+│   │   ├── maze.js
+│   │   └── platformer.js
+│   ├── render/
+│   │   ├── palette.js
+│   │   └── sprites.js
+│   ├── main.js
 │   └── style.css
+├── tests/
+│   ├── core.test.mjs
+│   ├── final-run.test.mjs
+│   ├── game-flow.test.mjs
+│   ├── ghosts.test.mjs
+│   └── maze.test.mjs
 ├── index.html
+├── package.json
 └── README.md
 ```
 
-## Milestone Workflow
+## Milestones
 
-- **One file per milestone** in `milestones/`.
-- **One dedicated feature branch per milestone**, created **only from `dev`**.
-- Use the local skills:
-  - `create-milestone` - creates the milestone file and feature branch, pushes to remote.
-  - `finalize-milestone` - updates milestone status after development, merges through `dev`, reflects remote.
+| Milestone | Branch | Status |
+| --- | --- | --- |
+| `00-project-setup` | `dev` | Completed |
+| `01-core-architecture` | `feature/01-core-architecture` | Completed |
+| `02-flag-to-maze-transition` | `feature/02-flag-to-maze-transition` | Completed |
+| `03-maze-grid-pellets-walls` | `feature/03-maze-grid-pellets-walls` | Completed |
+| `04-ghosts-super-coin` | `feature/04-ghosts-super-coin` | Completed |
+| `05-crossover-polish-and-tests` | `feature/05-crossover-polish-and-tests` | Completed |
 
-Recommended branch flow: `feature/<milestone-slug>` -> `dev` -> (optional release) `main`.
+## Local Skills
+
+- `create-milestone` - creates one milestone file plus a dedicated feature branch from `dev`, then pushes to remote.
+- `finalize-milestone` - completes the milestone file, merges the feature branch into `dev`, and pushes.
+- `milestone-status` - reports milestone statuses and local/remote branch state.
+- `playtest-crossover` - runs automated checks and a manual QA checklist before finalizing.
+
+## Branch Rules
+
+- One markdown file per milestone in `milestones/`.
+- One dedicated feature branch per milestone.
+- Feature branches are created **only from `dev`**.
+- Finalized milestones merge into `dev`; `main` is for explicit releases only.
+
+Remote: `https://github.com/wafizeineb/retro-leap`
+
+## Tests
+
+```powershell
+npm test
+```
+
+The suite covers core helpers, scene flow/state preservation, maze connectivity/collision, ghost states, super-coin behavior, and full-run completion/best-score persistence.

@@ -1,4 +1,4 @@
-import { BEST_SCORE_KEY, STATE } from "../core/constants.js";
+import { BEST_SCORE_KEY, STATE, VIEW } from "../core/constants.js";
 import { padScore } from "../core/utils.js";
 import { COLORS } from "../render/palette.js";
 import { drawPanel } from "../render/sprites.js";
@@ -184,12 +184,12 @@ export class Game {
 
   drawOverlay(ctx) {
     ctx.fillStyle = "rgba(10,7,18,0.55)";
-    ctx.fillRect(0, 0, 480, 270);
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
 
     const panelW = 360;
     const panelH = this.state === STATE.TITLE ? 170 : 150;
-    const x = (480 - panelW) / 2;
-    const y = (270 - panelH) / 2;
+    const x = (VIEW.W - panelW) / 2;
+    const y = (VIEW.H - panelH) / 2;
     drawPanel(ctx, { x, y, w: panelW, h: panelH });
 
     ctx.fillStyle = COLORS.accent;
@@ -215,18 +215,19 @@ export class Game {
         ? ["Out of lives", "Press Enter to restart", `Score: ${padScore(this.score)}`]
         : [`Lives left: ${this.lives}`, "Press Enter to retry", "Level reset - keep your run"];
     } else if (this.state === STATE.WIN) {
-      title = "LEVEL CLEAR!";
+      title = "MAZE CLEAR!";
       lines = [
+        "Platformer and maze complete",
         `Score: ${padScore(this.score)}  Best: ${padScore(this.best)}`,
         `Time +${this.winBonus?.timeBonus ?? 0}  Coin +${this.winBonus?.coinBonus ?? 0}  Life +${this.winBonus?.lifeBonus ?? 0}`,
         "Press Enter to play again",
       ];
     }
 
-    ctx.fillText(title, 240, y + 20);
+    ctx.fillText(title, VIEW.W / 2, y + 20);
     ctx.fillStyle = COLORS.text;
     ctx.font = "8px 'Press Start 2P', monospace";
-    lines.forEach((line, index) => ctx.fillText(line, 240, y + 58 + index * 20));
+    lines.forEach((line, index) => ctx.fillText(line, VIEW.W / 2, y + 58 + index * 20));
     ctx.textAlign = "left";
   }
 }

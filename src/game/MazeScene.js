@@ -40,6 +40,7 @@ export class MazeScene {
     this.movePlayer(dt);
     this.collectPickups();
     this.updateGhosts(dt);
+    if (this.player.dead) return;
 
     this.exitOpen = this.level.remaining <= 0;
     if (this.exitOpen && this.overlapsExit()) {
