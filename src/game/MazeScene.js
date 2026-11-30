@@ -1,8 +1,9 @@
 import { POWER_DURATION, TILE, VIEW } from "../core/constants.js";
-import { padScore } from "../core/utils.js";
+import { padScore, worldToTile } from "../core/utils.js";
 import { COLORS } from "../render/palette.js";
 import {
   drawExit,
+  drawGhost,
   drawMazeWall,
   drawPanel,
   drawPellet,
@@ -10,6 +11,7 @@ import {
   drawSuperCoin,
 } from "../render/sprites.js";
 import { canOccupy, createMazeLevel, MAZE_ORIGIN } from "../levels/maze.js";
+import { Ghost, GHOST_STATE } from "./Ghost.js";
 import { Player } from "./Player.js";
 
 export class MazeScene {
@@ -29,16 +31,46 @@ export class MazeScene {
     );
     this.powerTimer = 0;
     this.exitOpen = false;
+    this.ghostCombo = 0;
+    this.ghosts = this.level.ghostSpawns.map((spawn, index) => new Ghost(spawn, index));
   }
 
   update(dt) {
     this.powerTimer = Math.max(0, this.powerTimer - dt);
     this.movePlayer(dt);
     this.collectPickups();
+    this.updateGhosts(dt);
 
     this.exitOpen = this.level.remaining <= 0;
     if (this.exitOpen && this.overlapsExit()) {
       this.game.winRun();
+    }
+  }
+
+  updateGhosts(dt) {
+    const { audio } = this.game;
+    const playerCell = worldToTile(
+      this.player.x + this.player.w / 2,
+      this.player.y + this.player.h / 2,
+      TILE,
+      MAZE_ORIGIN.x,
+      MAZE_ORIGIN.y,
+    );
+
+    for (const ghost of this.ghosts) {
+      ghost.update(dt, this.level, playerCell);
+      if (!this.overlaps(this.player.rect, ghost.rect)) continue;
+
+      if (ghost.state === GHOST_STATE.FRIGHTENED) {
+        ghost.eat();
+        const points = 200 * Math.pow(2, Math.min(3, this.ghostCombo));
+        this.ghostCombo += 1;
+        this.game.addScore(points);
+        audio.beep(300 + this.ghostCombo * 80, 0.09, "square", 0.03, 220);
+      } else if (ghost.state === GHOST_STATE.NORMAL) {
+        this.hurtPlayer();
+        return;
+      }
     }
   }
 
@@ -109,8 +141,11 @@ export class MazeScene {
 
       if (pickup.type === "super") {
         this.powerTimer = POWER_DURATION;
+        this.ghostCombo = 0;
+        for (const ghost of this.ghosts) ghost.setFrightened(POWER_DURATION);
         this.game.addScore(100);
         audio.beep(660, 0.1, "square", 0.025, 220);
+        audio.beep(330, 0.12, "triangle", 0.02, 110);
       } else {
         this.game.addScore(10);
         audio.beep(880, 0.035, "square", 0.012, 80);
@@ -140,6 +175,7 @@ export class MazeScene {
     for (const pellet of this.level.pellets) drawPellet(ctx, pellet);
     for (const superCoin of this.level.supers) drawSuperCoin(ctx, superCoin, this.game.time);
     drawExit(ctx, this.level.exit, this.exitOpen);
+    for (const ghost of this.ghosts) drawGhost(ctx, ghost, this.game.time);
     drawPlayer(ctx, this.player, { invulnerableVisible: this.game.state !== "playing" });
 
     this.drawHUD(ctx);

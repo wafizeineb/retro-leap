@@ -249,3 +249,51 @@ export function drawExit(ctx, exit, open) {
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
 }
+
+const GHOST_COLORS = ["#ff6b8b", "#ffb3de", "#8df0ff", "#ffb35c"];
+
+export function drawGhost(ctx, ghost, time = 0) {
+  const { x, y } = ghost;
+
+  if (ghost.state === "eaten") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 5, y - 3, 3, 3);
+    ctx.fillRect(x + 2, y - 3, 3, 3);
+    ctx.fillStyle = "#1b1230";
+    ctx.fillRect(x - 4, y - 2, 1, 1);
+    ctx.fillRect(x + 3, y - 2, 1, 1);
+    return;
+  }
+
+  const frightened = ghost.state === "frightened";
+  const flashing = frightened && ghost.stateTimer < 2 && Math.floor(time * 8) % 2 === 0;
+  const color = flashing
+    ? COLORS.ghostWhite
+    : frightened
+      ? COLORS.ghostBlue
+      : GHOST_COLORS[ghost.index % GHOST_COLORS.length];
+
+  ctx.fillStyle = color;
+  ctx.fillRect(x - 5, y - 8, 10, 3);
+  ctx.fillRect(x - 6, y - 6, 12, 11);
+  ctx.fillRect(x - 5, y + 5, 3, 2);
+  ctx.fillRect(x, y + 5, 3, 2);
+  ctx.fillRect(x + 4, y + 5, 3, 2);
+
+  if (frightened) {
+    ctx.fillStyle = flashing ? COLORS.enemyDark : COLORS.superCoin;
+    ctx.fillRect(x - 4, y - 3, 2, 2);
+    ctx.fillRect(x + 2, y - 3, 2, 2);
+    ctx.fillRect(x - 3, y + 2, 6, 1);
+    return;
+  }
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x - 4, y - 3, 3, 3);
+  ctx.fillRect(x + 1, y - 3, 3, 3);
+  ctx.fillStyle = "#1b1230";
+  const pupilX = ghost.dir.dc > 0 ? 1 : ghost.dir.dc < 0 ? -1 : 0;
+  const pupilY = ghost.dir.dr > 0 ? 1 : ghost.dir.dr < 0 ? -1 : 0;
+  ctx.fillRect(x - 3 + pupilX, y - 2 + pupilY, 1, 1);
+  ctx.fillRect(x + 2 + pupilX, y - 2 + pupilY, 1, 1);
+}
