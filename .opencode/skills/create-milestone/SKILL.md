@@ -7,6 +7,10 @@ description: Create a new development milestone with a local markdown file and a
 
 Use this skill when the user wants to start a new milestone/feature.
 
+## Automated alternative
+
+For GitHub-automated milestone creation, open an issue labeled `milestone` with a `Slug: <slug>` line in the body. The `milestone-automation` workflow will create the branch, milestone file, GitHub Milestone, and PR. Use this skill only when creating a milestone manually on the local machine.
+
 ## Rules
 
 - **One file per milestone** in `milestones/`.

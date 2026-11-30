@@ -1,0 +1,272 @@
+name: Milestone From Issue
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to convert into a milestone"
+        required: true
+        type: number
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  create-milestone:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create milestone branch, file, GitHub Milestone, and PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ALLOWED_ASSOCIATIONS = ["OWNER", "MEMBER", "COLLABORATOR"];
+            const SLUG_RE = /^[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+            function bulletsAfter(body, header) {
+              const lines = body.split(/\r?\n/);
+              const headerRe = new RegExp(`^#{0,2}\\s*${header}\\s*:?\\s*$`, "i");
+              const start = lines.findIndex((line) => headerRe.test(line.trim()));
+              if (start < 0) return [];
+
+              const bullets = [];
+              for (let i = start + 1; i < lines.length; i += 1) {
+                const line = lines[i].trim();
+                if (/^#{1,2}\s/.test(line)) break;
+                if (/^[A-Za-z][A-Za-z ]*:\s*$/.test(line)) break;
+                const match = line.match(/^[-*]\s+(.+)$/);
+                if (match) bullets.push(match[1].trim());
+              }
+              return bullets;
+            }
+
+            async function comment(bodyText) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                body: bodyText,
+              });
+            }
+
+            let issueNumber = context.payload.issue?.number;
+            if (context.eventName === "workflow_dispatch") {
+              issueNumber = Number(core.getInput("issue_number"));
+            }
+
+            if (!issueNumber || Number.isNaN(issueNumber)) {
+              core.setFailed("No issue number was provided.");
+              return;
+            }
+
+            try {
+              const { owner, repo } = context.repo;
+              const { data: issue } = await github.rest.issues.get({
+                owner,
+                repo,
+                issue_number: issueNumber,
+              });
+
+              const labels = issue.labels.map((label) =>
+                typeof label === "string" ? label : label.name,
+              );
+
+              if (context.eventName !== "workflow_dispatch" && !labels.includes("milestone")) {
+                core.info("Issue is not labeled 'milestone'; skipping.");
+                return;
+              }
+
+              if (issue.user?.type === "Bot" || context.actor.endsWith("[bot]")) {
+                core.info("Bot-created issue; skipping to avoid loops.");
+                return;
+              }
+
+              if (
+                context.eventName !== "workflow_dispatch" &&
+                !ALLOWED_ASSOCIATIONS.includes(issue.author_association)
+              ) {
+                await comment(
+                  "Milestone automation only runs for issues opened by repository owners, members, or collaborators.",
+                );
+                return;
+              }
+
+              const body = issue.body || "";
+              const slugMatch = body.match(
+                /^Slug:\s*([0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*)\s*$/im,
+              );
+
+              if (!slugMatch) {
+                await comment(
+                  "Milestone automation could not find a valid slug. Add a line like `Slug: 06-comedy-pass` to the issue body, then re-add the `milestone` label.",
+                );
+                return;
+              }
+
+              const slug = slugMatch[1];
+              const branch = `feature/${slug}`;
+              const path = `milestones/${slug}.md`;
+              const goalMatch = body.match(/^Goal:\s*(.+)$/im);
+              const goal = goalMatch ? goalMatch[1].trim() : issue.title;
+              const scope = bulletsAfter(body, "Scope");
+              const acceptance = [
+                ...bulletsAfter(body, "Acceptance Criteria"),
+                ...bulletsAfter(body, "Acceptance"),
+              ];
+              const scopeText = scope.length
+                ? scope.map((item) => `- [ ] ${item}`).join("\n")
+                : "- [ ] Implement the milestone scope";
+              const acceptanceText = acceptance.length
+                ? acceptance.map((item) => `- [ ] ${item}`).join("\n")
+                : "- [ ] `npm test` passes\n- [ ] Feature branch is pushed to remote";
+              const created = new Date().toISOString().slice(0, 10);
+
+              let fileExists = true;
+              try {
+                await github.rest.repos.getContent({ owner, repo, path, ref: "dev" });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                fileExists = false;
+              }
+
+              let branchExists = true;
+              try {
+                await github.rest.repos.getBranch({ owner, repo, branch });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                branchExists = false;
+              }
+
+              if (fileExists || branchExists) {
+                const existing = [
+                  fileExists ? `\`${path}\`` : null,
+                  branchExists ? `\`${branch}\`` : null,
+                ].filter(Boolean);
+                await comment(
+                  `Milestone automation skipped because ${existing.join(" and ")} already exist(s).`,
+                );
+                return;
+              }
+
+              core.info(`Creating ${branch} from dev for ${slug}`);
+              const { data: devRef } = await github.rest.git.getRef({
+                owner,
+                repo,
+                ref: "heads/dev",
+              });
+
+              await github.rest.git.createRef({
+                owner,
+                repo,
+                ref: `refs/heads/${branch}`,
+                sha: devRef.object.sha,
+              });
+
+              const { data: ghMilestone } = await github.rest.issues.createMilestone({
+                owner,
+                repo,
+                title: slug,
+                description: goal,
+                state: "open",
+              });
+
+              const milestoneFile = [
+                `# Milestone: ${issue.title}`,
+                "",
+                `- **ID:** ${slug}`,
+                `- **Branch:** ${branch}`,
+                "- **Status:** In Progress",
+                `- **Created:** ${created}`,
+                "",
+                "## Goal",
+                "",
+                goal,
+                "",
+                "## Scope",
+                "",
+                scopeText,
+                "",
+                "## Acceptance Criteria",
+                "",
+                acceptanceText,
+                "",
+                "## Notes",
+                "",
+                `- Created automatically from ${issue.html_url}`,
+                `- GitHub Milestone: ${ghMilestone.html_url}`,
+                "",
+                "## Completion",
+                "",
+                "- **Completed:** ",
+                "- **PR/Merge:** ",
+                "- **Summary:** ",
+                "",
+              ].join("\n");
+
+              await github.rest.repos.createOrUpdateFileContents({
+                owner,
+                repo,
+                path,
+                message: `chore(milestone): create ${slug}`,
+                content: Buffer.from(milestoneFile, "utf8").toString("base64"),
+                branch,
+              });
+
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                milestone: ghMilestone.number,
+              });
+
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                head: branch,
+                base: "dev",
+                title: `feat: start ${slug}`,
+                body: [
+                  "Automated by the Milestone From Issue workflow.",
+                  "",
+                  `Closes #${issueNumber}`,
+                  "",
+                  `- Issue: ${issue.html_url}`,
+                  `- Milestone file: https://github.com/${owner}/${repo}/blob/${branch}/${path}`,
+                  `- GitHub Milestone: ${ghMilestone.html_url}`,
+                ].join("\n"),
+                draft: false,
+                maintainer_can_modify: true,
+              });
+
+              await github.rest.issues.update({
+                owner,
+                repo,
+                issue_number: pr.number,
+                milestone: ghMilestone.number,
+              });
+
+              await comment(
+                [
+                  "Milestone automation complete.",
+                  "",
+                  `- Branch: \`${branch}\``,
+                  `- Milestone file: \`${path}\``,
+                  `- GitHub Milestone: ${ghMilestone.html_url}`,
+                  `- Pull request: ${pr.html_url}`,
+                  "",
+                  "Develop on the feature branch, then use the finalize workflow/skill to merge into `dev`.",
+                ].join("\n"),
+              );
+
+              core.info(`Created ${branch}, ${path}, GitHub Milestone, and PR #${pr.number}`);
+            } catch (error) {
+              core.setFailed(error.message);
+              try {
+                await comment(`Milestone automation failed: ${error.message}`);
+              } catch (commentError) {
+                core.warning(`Could not post failure comment: ${commentError.message}`);
+              }
+            }

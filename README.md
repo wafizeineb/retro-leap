@@ -48,10 +48,14 @@ Then open `http://localhost:4173`.
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── milestone-from-issue.yml
 ├── .opencode/
 │   └── skills/
 │       ├── create-milestone/SKILL.md
 │       ├── finalize-milestone/SKILL.md
+│       ├── milestone-automation/SKILL.md
 │       ├── milestone-status/SKILL.md
 │       └── playtest-crossover/SKILL.md
 ├── milestones/
@@ -107,10 +111,30 @@ Then open `http://localhost:4173`.
 | `04-ghosts-super-coin` | `feature/04-ghosts-super-coin` | Completed |
 | `05-crossover-polish-and-tests` | `feature/05-crossover-polish-and-tests` | Completed |
 
+## Milestone Automation
+
+Open a GitHub issue labeled `milestone` with this line in the body:
+
+```text
+Slug: 06-comedy-pass
+Goal: Make Retro Leap funnier with meme one-liners.
+```
+
+The **Milestone From Issue** workflow automatically:
+
+- creates `feature/<slug>` from `dev`
+- creates `milestones/<slug>.md`
+- creates a native GitHub Milestone and assigns the issue to it
+- opens a regular PR `feature/<slug>` → `dev`
+- comments links back on the issue
+
+Optional `Scope:` and `Acceptance Criteria:` bullet lists in the issue body are copied into the milestone file. The workflow is idempotent: duplicate slugs are skipped with a comment. You can also re-run it manually from Actions → **Milestone From Issue** → **Run workflow**.
+
 ## Local Skills
 
 - `create-milestone` - creates one milestone file plus a dedicated feature branch from `dev`, then pushes to remote.
 - `finalize-milestone` - completes the milestone file, merges the feature branch into `dev`, and pushes.
+- `milestone-automation` - explains the GitHub issue → branch/file/Milestone/PR workflow.
 - `milestone-status` - reports milestone statuses and local/remote branch state.
 - `playtest-crossover` - runs automated checks and a manual QA checklist before finalizing.
 
