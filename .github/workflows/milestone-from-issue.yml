@@ -10,6 +10,10 @@ on:
         required: true
         type: number
 
+concurrency:
+  group: milestone-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   issues: write
@@ -24,7 +28,6 @@ jobs:
         with:
           script: |
             const ALLOWED_ASSOCIATIONS = ["OWNER", "MEMBER", "COLLABORATOR"];
-            const SLUG_RE = /^[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
             function bulletsAfter(body, header) {
               const lines = body.split(/\r?\n/);
@@ -43,18 +46,9 @@ jobs:
               return bullets;
             }
 
-            async function comment(bodyText) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issueNumber,
-                body: bodyText,
-              });
-            }
-
             let issueNumber = context.payload.issue?.number;
             if (context.eventName === "workflow_dispatch") {
-              issueNumber = Number(core.getInput("issue_number"));
+              issueNumber = Number(context.payload.inputs?.issue_number || core.getInput("issue_number"));
             }
 
             if (!issueNumber || Number.isNaN(issueNumber)) {
@@ -69,6 +63,15 @@ jobs:
                 repo,
                 issue_number: issueNumber,
               });
+
+              async function comment(bodyText) {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: issueNumber,
+                  body: bodyText,
+                });
+              }
 
               const labels = issue.labels.map((label) =>
                 typeof label === "string" ? label : label.name,
@@ -124,14 +127,6 @@ jobs:
                 : "- [ ] `npm test` passes\n- [ ] Feature branch is pushed to remote";
               const created = new Date().toISOString().slice(0, 10);
 
-              let fileExists = true;
-              try {
-                await github.rest.repos.getContent({ owner, repo, path, ref: "dev" });
-              } catch (error) {
-                if (error.status !== 404) throw error;
-                fileExists = false;
-              }
-
               let branchExists = true;
               try {
                 await github.rest.repos.getBranch({ owner, repo, branch });
@@ -140,80 +135,126 @@ jobs:
                 branchExists = false;
               }
 
-              if (fileExists || branchExists) {
-                const existing = [
-                  fileExists ? `\`${path}\`` : null,
-                  branchExists ? `\`${branch}\`` : null,
-                ].filter(Boolean);
-                await comment(
-                  `Milestone automation skipped because ${existing.join(" and ")} already exist(s).`,
-                );
+              let fileExists = true;
+              try {
+                await github.rest.repos.getContent({
+                  owner,
+                  repo,
+                  path,
+                  ref: branchExists ? branch : "dev",
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                fileExists = false;
+              }
+
+              let ghMilestone = null;
+              const { data: milestones } = await github.rest.issues.listMilestones({
+                owner,
+                repo,
+                state: "all",
+                per_page: 100,
+              });
+              ghMilestone = milestones.find((milestone) => milestone.title === slug) || null;
+
+              let pr = null;
+              const { data: prs } = await github.rest.pulls.list({
+                owner,
+                repo,
+                head: `${owner}:${branch}`,
+                base: "dev",
+                state: "all",
+                per_page: 10,
+              });
+              pr = prs[0] || null;
+
+              const { data: comments } = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                per_page: 100,
+              });
+              const alreadyComplete = comments.some(
+                (item) =>
+                  item.user?.login === "github-actions[bot]" &&
+                  item.body.includes("Milestone automation complete."),
+              );
+
+              if (branchExists && fileExists && ghMilestone && pr && alreadyComplete) {
+                core.info(`Milestone ${slug} was already created by automation.`);
                 return;
               }
 
-              core.info(`Creating ${branch} from dev for ${slug}`);
-              const { data: devRef } = await github.rest.git.getRef({
-                owner,
-                repo,
-                ref: "heads/dev",
-              });
+              if (!branchExists) {
+                core.info(`Creating ${branch} from dev for ${slug}`);
+                const { data: devRef } = await github.rest.git.getRef({
+                  owner,
+                  repo,
+                  ref: "heads/dev",
+                });
 
-              await github.rest.git.createRef({
-                owner,
-                repo,
-                ref: `refs/heads/${branch}`,
-                sha: devRef.object.sha,
-              });
+                await github.rest.git.createRef({
+                  owner,
+                  repo,
+                  ref: `refs/heads/${branch}`,
+                  sha: devRef.object.sha,
+                });
+              }
 
-              const { data: ghMilestone } = await github.rest.issues.createMilestone({
-                owner,
-                repo,
-                title: slug,
-                description: goal,
-                state: "open",
-              });
+              if (!ghMilestone) {
+                const createdMilestone = await github.rest.issues.createMilestone({
+                  owner,
+                  repo,
+                  title: slug,
+                  description: goal,
+                  state: "open",
+                });
+                ghMilestone = createdMilestone.data;
+              }
 
-              const milestoneFile = [
-                `# Milestone: ${issue.title}`,
-                "",
-                `- **ID:** ${slug}`,
-                `- **Branch:** ${branch}`,
-                "- **Status:** In Progress",
-                `- **Created:** ${created}`,
-                "",
-                "## Goal",
-                "",
-                goal,
-                "",
-                "## Scope",
-                "",
-                scopeText,
-                "",
-                "## Acceptance Criteria",
-                "",
-                acceptanceText,
-                "",
-                "## Notes",
-                "",
-                `- Created automatically from ${issue.html_url}`,
-                `- GitHub Milestone: ${ghMilestone.html_url}`,
-                "",
-                "## Completion",
-                "",
-                "- **Completed:** ",
-                "- **PR/Merge:** ",
-                "- **Summary:** ",
-                "",
-              ].join("\n");
+              if (!fileExists) {
+                const milestoneFile = [
+                  `# Milestone: ${issue.title}`,
+                  "",
+                  `- **ID:** ${slug}`,
+                  `- **Branch:** ${branch}`,
+                  "- **Status:** In Progress",
+                  `- **Created:** ${created}`,
+                  "",
+                  "## Goal",
+                  "",
+                  goal,
+                  "",
+                  "## Scope",
+                  "",
+                  scopeText,
+                  "",
+                  "## Acceptance Criteria",
+                  "",
+                  acceptanceText,
+                  "",
+                  "## Notes",
+                  "",
+                  `- Created automatically from ${issue.html_url}`,
+                  `- GitHub Milestone: ${ghMilestone.html_url}`,
+                  "",
+                  "## Completion",
+                  "",
+                  "- **Completed:** ",
+                  "- **PR/Merge:** ",
+                  "- **Summary:** ",
+                  "",
+                ].join("\n");
 
-              await github.rest.repos.createOrUpdateFileContents({
-                owner,
-                repo,
-                path,
-                message: `chore(milestone): create ${slug}`,
-                content: Buffer.from(milestoneFile, "utf8").toString("base64"),
-                branch,
-              });
+                await github.rest.repos.createOrUpdateFileContents({
+                  owner,
+                  repo,
+                  path,
+                  message: `chore(milestone): create ${slug}`,
+                  content: Buffer.from(milestoneFile, "utf8").toString("base64"),
+                  branch,
+                });
+              }
 
               await github.rest.issues.update({
                 owner,
@@ -222,24 +263,27 @@ jobs:
                 milestone: ghMilestone.number,
               });
 
-              const { data: pr } = await github.rest.pulls.create({
-                owner,
-                repo,
-                head: branch,
-                base: "dev",
-                title: `feat: start ${slug}`,
-                body: [
-                  "Automated by the Milestone From Issue workflow.",
-                  "",
-                  `Closes #${issueNumber}`,
-                  "",
-                  `- Issue: ${issue.html_url}`,
-                  `- Milestone file: https://github.com/${owner}/${repo}/blob/${branch}/${path}`,
-                  `- GitHub Milestone: ${ghMilestone.html_url}`,
-                ].join("\n"),
-                draft: false,
-                maintainer_can_modify: true,
-              });
+              if (!pr) {
+                const createdPr = await github.rest.pulls.create({
+                  owner,
+                  repo,
+                  head: branch,
+                  base: "dev",
+                  title: `feat: start ${slug}`,
+                  body: [
+                    "Automated by the Milestone From Issue workflow.",
+                    "",
+                    `Closes #${issueNumber}`,
+                    "",
+                    `- Issue: ${issue.html_url}`,
+                    `- Milestone file: https://github.com/${owner}/${repo}/blob/${branch}/${path}`,
+                    `- GitHub Milestone: ${ghMilestone.html_url}`,
+                  ].join("\n"),
+                  draft: false,
+                  maintainer_can_modify: true,
+                });
+                pr = createdPr.data;
+              }
 
               await github.rest.issues.update({
                 owner,
@@ -248,20 +292,22 @@ jobs:
                 milestone: ghMilestone.number,
               });
 
+              const fileUrl = `https://github.com/${owner}/${repo}/blob/${branch}/${path}`;
+              const prUrl = pr.html_url || `https://github.com/${owner}/${repo}/pull/${pr.number}`;
               await comment(
                 [
                   "Milestone automation complete.",
                   "",
                   `- Branch: \`${branch}\``,
-                  `- Milestone file: \`${path}\``,
+                  `- Milestone file: ${fileUrl}`,
                   `- GitHub Milestone: ${ghMilestone.html_url}`,
-                  `- Pull request: ${pr.html_url}`,
+                  `- Pull request: ${prUrl}`,
                   "",
                   "Develop on the feature branch, then use the finalize workflow/skill to merge into `dev`.",
                 ].join("\n"),
               );
 
-              core.info(`Created ${branch}, ${path}, GitHub Milestone, and PR #${pr.number}`);
+              core.info(`Milestone ${slug} is ready. PR #${pr.number}`);
             } catch (error) {
               core.setFailed(error.message);
               try {
