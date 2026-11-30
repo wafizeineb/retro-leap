@@ -19,4 +19,5 @@ export const STATE = Object.freeze({
   PAUSED: "paused",
   DEAD: "dead",
   WIN: "win",
+  TRANSITION: "transition",
 });
