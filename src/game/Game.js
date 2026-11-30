@@ -2,8 +2,10 @@ import { BEST_SCORE_KEY, STATE } from "../core/constants.js";
 import { padScore } from "../core/utils.js";
 import { COLORS } from "../render/palette.js";
 import { drawPanel } from "../render/sprites.js";
+import { MazeScene } from "./MazeScene.js";
 import { PlatformerScene } from "./PlatformerScene.js";
 import { TitleScene } from "./TitleScene.js";
+import { TransitionScene } from "./TransitionScene.js";
 
 export class Game {
   constructor(ctx, input, audio) {
@@ -24,6 +26,8 @@ export class Game {
     this.scenes = {
       title: new TitleScene(this),
       platformer: new PlatformerScene(this),
+      transition: new TransitionScene(this),
+      maze: new MazeScene(this),
     };
     this.scene = this.scenes.title;
   }
@@ -93,7 +97,24 @@ export class Game {
   }
 
   reachFlag() {
-    this.winRun();
+    if (this.state !== STATE.PLAYING) return;
+    this.state = STATE.TRANSITION;
+    this.scene = this.scenes.transition;
+    this.scene.reset();
+    this.audio.seq([
+      { f: 392, d: 0.08, t: "triangle" },
+      { f: 523, d: 0.08, t: "triangle" },
+      { f: 784, d: 0.16, t: "triangle" },
+    ]);
+  }
+
+  startMaze() {
+    this.state = STATE.PLAYING;
+    this.scene = this.scenes.maze;
+    this.scene.reset();
+    this.time = 0;
+    this.checkpoint = this.snapshot();
+    this.audio.beep(659, 0.08, "square", 0.03, 180);
   }
 
   winRun() {
@@ -124,6 +145,11 @@ export class Game {
       return;
     }
 
+    if (this.state === STATE.TRANSITION) {
+      this.scene.update(dt);
+      return;
+    }
+
     if (this.state === STATE.PAUSED) {
       if (this.input.pressed("KeyP", "Escape", "Enter")) this.state = STATE.PLAYING;
       return;
@@ -151,7 +177,9 @@ export class Game {
 
   draw(ctx) {
     this.scene.draw(ctx);
-    if (this.state !== STATE.PLAYING) this.drawOverlay(ctx);
+    if (this.state !== STATE.PLAYING && this.state !== STATE.TRANSITION) {
+      this.drawOverlay(ctx);
+    }
   }
 
   drawOverlay(ctx) {
@@ -176,8 +204,8 @@ export class Game {
       title = "RETRO LEAP";
       lines = [
         "Run, jump, stomp slimes",
-        "Collect coins and reach the flag",
-        "Press Enter or Space to start",
+        "Reach the flag to enter the maze",
+        "Pellets, ghosts, and super coins await",
         `Best score: ${this.best}`,
       ];
     } else if (this.state === STATE.DEAD) {
