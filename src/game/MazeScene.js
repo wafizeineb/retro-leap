@@ -67,6 +67,7 @@ export class MazeScene {
         const points = 200 * Math.pow(2, Math.min(3, this.ghostCombo));
         this.ghostCombo += 1;
         this.game.addScore(points);
+        this.game.showToast("GHOST DELETED. RIP.");
         audio.beep(300 + this.ghostCombo * 80, 0.09, "square", 0.03, 220);
       } else if (ghost.state === GHOST_STATE.NORMAL) {
         this.hurtPlayer();
@@ -165,6 +166,7 @@ export class MazeScene {
   hurtPlayer() {
     if (this.player.dead) return;
     this.player.dead = true;
+    this.game.showToast("GHOST GOT YOU. AGAIN.", 1.6);
     this.game.killPlayer();
   }
 

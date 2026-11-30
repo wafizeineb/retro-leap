@@ -59,7 +59,7 @@ export class TransitionScene {
     ctx.fillText("ENTER THE MAZE", VIEW.W / 2, VIEW.H - 65);
     ctx.fillStyle = COLORS.text;
     ctx.font = "8px 'Press Start 2P', monospace";
-    ctx.fillText("Coins become pellets. Slimes become ghosts.", VIEW.W / 2, VIEW.H - 45);
+    ctx.fillText("Coins became pellets. Slimes became ghosts. Sorry.", VIEW.W / 2, VIEW.H - 45);
     ctx.textAlign = "left";
   }
 }
