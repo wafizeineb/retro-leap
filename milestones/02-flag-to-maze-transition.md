@@ -2,7 +2,7 @@
 
 - **ID:** 02-flag-to-maze-transition
 - **Branch:** feature/02-flag-to-maze-transition
-- **Status:** In Progress
+- **Status:** Completed
 - **Created:** 2026-11-30
 
 ## Goal
@@ -11,19 +11,19 @@ Turn the platformer flag into a portal that starts a new maze stage instead of e
 
 ## Scope
 
-- [ ] Add a `TransitionScene` with a short portal animation and sound
-- [ ] Add a base `MazeScene` with 4-direction movement and fixed camera
-- [ ] Change flag collision to trigger transition instead of final victory
-- [ ] Preserve score/lives across the transition
-- [ ] Make death/retry scene-aware (retry the maze, not the platformer)
+- [x] Add a `TransitionScene` with a short portal animation and sound
+- [x] Add a base `MazeScene` with 4-direction movement and fixed camera
+- [x] Change flag collision to trigger transition instead of final victory
+- [x] Preserve score/lives across the transition
+- [x] Make death/retry scene-aware (retry the maze, not the platformer)
 
 ## Acceptance Criteria
 
-- [ ] Touching the flag shows an “ENTER THE MAZE” transition
-- [ ] Transition automatically starts the maze stage
-- [ ] Score/lives carry over into the maze
-- [ ] Death in the maze retries the maze while lives remain
-- [ ] Platformer still works independently and final victory is postponed
+- [x] Touching the flag shows an “ENTER THE MAZE” transition
+- [x] Transition automatically starts the maze stage
+- [x] Score/lives carry over into the maze
+- [x] Death in the maze retries the maze while lives remain
+- [x] Platformer still works independently and final victory is postponed
 
 ## Notes
 
@@ -31,6 +31,6 @@ Turn the platformer flag into a portal that starts a new maze stage instead of e
 
 ## Completion
 
-- **Completed:** 
-- **PR/Merge:** 
-- **Summary:** 
+- **Completed:** 2026-11-30
+- **PR/Merge:** Merged into `dev`; remote feature branch retained
+- **Summary:** Added a dedicated transition state/scene, a base maze scene with four-direction movement, scene-aware retry, and automated tests proving flag transition and state preservation.
