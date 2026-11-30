@@ -48,7 +48,7 @@ jobs:
 
             let issueNumber = context.payload.issue?.number;
             if (context.eventName === "workflow_dispatch") {
-              issueNumber = Number(core.getInput("issue_number"));
+              issueNumber = Number(context.payload.inputs?.issue_number || core.getInput("issue_number"));
             }
 
             if (!issueNumber || Number.isNaN(issueNumber)) {
