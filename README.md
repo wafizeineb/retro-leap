@@ -105,7 +105,7 @@ Then open `http://localhost:4173`.
 | `02-flag-to-maze-transition` | `feature/02-flag-to-maze-transition` | Completed |
 | `03-maze-grid-pellets-walls` | `feature/03-maze-grid-pellets-walls` | Completed |
 | `04-ghosts-super-coin` | `feature/04-ghosts-super-coin` | Completed |
-| `05-crossover-polish-and-tests` | `feature/05-crossover-polish-and-tests` | In Progress |
+| `05-crossover-polish-and-tests` | `feature/05-crossover-polish-and-tests` | Completed |
 
 ## Local Skills
 
@@ -129,4 +129,4 @@ Remote: `https://github.com/wafizeineb/retro-leap`
 npm test
 ```
 
-The suite covers core helpers, scene flow/state preservation, maze connectivity/collision, ghost states, and super-coin behavior.
+The suite covers core helpers, scene flow/state preservation, maze connectivity/collision, ghost states, super-coin behavior, and full-run completion/best-score persistence.
