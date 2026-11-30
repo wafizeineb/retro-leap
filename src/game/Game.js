@@ -1,0 +1,204 @@
+import { BEST_SCORE_KEY, STATE } from "../core/constants.js";
+import { padScore } from "../core/utils.js";
+import { COLORS } from "../render/palette.js";
+import { drawPanel } from "../render/sprites.js";
+import { PlatformerScene } from "./PlatformerScene.js";
+import { TitleScene } from "./TitleScene.js";
+
+export class Game {
+  constructor(ctx, input, audio) {
+    this.ctx = ctx;
+    this.input = input;
+    this.audio = audio;
+
+    this.state = STATE.TITLE;
+    this.score = 0;
+    this.coinsCollected = 0;
+    this.totalCoins = 0;
+    this.lives = 3;
+    this.time = 0;
+    this.winBonus = null;
+    this.best = Number(localStorage.getItem(BEST_SCORE_KEY) || "0");
+    this.checkpoint = null;
+
+    this.scenes = {
+      title: new TitleScene(this),
+      platformer: new PlatformerScene(this),
+    };
+    this.scene = this.scenes.title;
+  }
+
+  snapshot() {
+    return {
+      score: this.score,
+      coinsCollected: this.coinsCollected,
+      lives: this.lives,
+    };
+  }
+
+  restoreSnapshot(snapshot) {
+    if (!snapshot) return;
+    this.score = snapshot.score;
+    this.coinsCollected = snapshot.coinsCollected;
+    this.lives = snapshot.lives;
+  }
+
+  startRun() {
+    this.score = 0;
+    this.coinsCollected = 0;
+    this.lives = 3;
+    this.time = 0;
+    this.winBonus = null;
+    this.state = STATE.PLAYING;
+    this.scene = this.scenes.platformer;
+    this.scene.reset();
+    this.checkpoint = this.snapshot();
+    this.audio.seq([
+      { f: 523, d: 0.08 },
+      { f: 659, d: 0.08 },
+      { f: 784, d: 0.12 },
+    ]);
+  }
+
+  addScore(points) {
+    this.score += points;
+  }
+
+  collectCoin() {
+    this.coinsCollected += 1;
+    this.addScore(50);
+  }
+
+  killPlayer() {
+    if (this.state !== STATE.PLAYING) return;
+    this.lives -= 1;
+    if (this.checkpoint) this.checkpoint.lives = this.lives;
+    this.state = STATE.DEAD;
+    this.audio.seq([
+      { f: 220, d: 0.1, t: "sawtooth" },
+      { f: 130, d: 0.18, t: "sawtooth" },
+    ]);
+  }
+
+  retryAfterDeath() {
+    if (this.lives <= 0) {
+      this.startRun();
+      return;
+    }
+
+    this.restoreSnapshot(this.checkpoint);
+    this.state = STATE.PLAYING;
+    this.time = 0;
+    if (this.scene.reset) this.scene.reset();
+  }
+
+  reachFlag() {
+    this.winRun();
+  }
+
+  winRun() {
+    if (this.state === STATE.WIN) return;
+    this.state = STATE.WIN;
+
+    const timeBonus = Math.max(0, Math.floor(300 - this.time * 10));
+    const coinBonus = this.coinsCollected * 25;
+    const lifeBonus = this.lives * 200;
+    this.addScore(timeBonus + coinBonus + lifeBonus);
+    this.winBonus = { timeBonus, coinBonus, lifeBonus };
+
+    this.best = Math.max(this.best, this.score);
+    localStorage.setItem(BEST_SCORE_KEY, String(this.best));
+    this.audio.seq([
+      { f: 523, d: 0.09 },
+      { f: 659, d: 0.09 },
+      { f: 784, d: 0.09 },
+      { f: 1047, d: 0.2 },
+    ]);
+  }
+
+  update(dt) {
+    if (this.input.pressed("KeyM")) this.audio.toggle();
+
+    if (this.state === STATE.TITLE) {
+      if (this.input.pressed("Enter", "Space")) this.startRun();
+      return;
+    }
+
+    if (this.state === STATE.PAUSED) {
+      if (this.input.pressed("KeyP", "Escape", "Enter")) this.state = STATE.PLAYING;
+      return;
+    }
+
+    if (this.state === STATE.DEAD) {
+      if (this.input.pressed("Enter", "Space")) this.retryAfterDeath();
+      return;
+    }
+
+    if (this.state === STATE.WIN) {
+      if (this.input.pressed("Enter", "Space")) this.startRun();
+      return;
+    }
+
+    if (this.input.pressed("KeyP", "Escape")) {
+      this.state = STATE.PAUSED;
+      this.audio.beep(330, 0.05);
+      return;
+    }
+
+    this.time += dt;
+    this.scene.update(dt);
+  }
+
+  draw(ctx) {
+    this.scene.draw(ctx);
+    if (this.state !== STATE.PLAYING) this.drawOverlay(ctx);
+  }
+
+  drawOverlay(ctx) {
+    ctx.fillStyle = "rgba(10,7,18,0.55)";
+    ctx.fillRect(0, 0, 480, 270);
+
+    const panelW = 360;
+    const panelH = this.state === STATE.TITLE ? 170 : 150;
+    const x = (480 - panelW) / 2;
+    const y = (270 - panelH) / 2;
+    drawPanel(ctx, { x, y, w: panelW, h: panelH });
+
+    ctx.fillStyle = COLORS.accent;
+    ctx.font = "16px 'Press Start 2P', monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+
+    let title = "PAUSED";
+    let lines = ["Press P or Enter to resume", "M toggles sound"];
+
+    if (this.state === STATE.TITLE) {
+      title = "RETRO LEAP";
+      lines = [
+        "Run, jump, stomp slimes",
+        "Collect coins and reach the flag",
+        "Press Enter or Space to start",
+        `Best score: ${this.best}`,
+      ];
+    } else if (this.state === STATE.DEAD) {
+      const gameOver = this.lives <= 0;
+      title = gameOver ? "GAME OVER" : "OUCH!";
+      lines = gameOver
+        ? ["Out of lives", "Press Enter to restart", `Score: ${padScore(this.score)}`]
+        : [`Lives left: ${this.lives}`, "Press Enter to retry", "Level reset - keep your run"];
+    } else if (this.state === STATE.WIN) {
+      title = "LEVEL CLEAR!";
+      lines = [
+        `Score: ${padScore(this.score)}  Best: ${padScore(this.best)}`,
+        `Time +${this.winBonus?.timeBonus ?? 0}  Coin +${this.winBonus?.coinBonus ?? 0}  Life +${this.winBonus?.lifeBonus ?? 0}`,
+        "Press Enter to play again",
+      ];
+    }
+
+    ctx.fillText(title, 240, y + 20);
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "8px 'Press Start 2P', monospace";
+    lines.forEach((line, index) => ctx.fillText(line, 240, y + 58 + index * 20));
+    ctx.textAlign = "left";
+  }
+}
