@@ -43,6 +43,21 @@ Then open `http://localhost:4173`.
 - Score, pellets, lives, timer, and persistent best score
 - Synthesized Web Audio effects (no audio assets)
 - Zero-dependency local server and Node tests
+- Meme one-liners on title, pause, death, victory, coins, stomps, and ghosts
+
+## Comedy Notes
+
+Milestone `06-comedy-pass` adds meme-style one-liners without changing any mechanics. Key screens now say things like:
+
+- **Title:** “Now with 40% more screaming”
+- **Pause:** “Paused. The slimes are judging you silently.”
+- **Death:** “You died. The slimes are charging rent.”
+- **Transition:** “Coins became pellets. Slimes became ghosts. Sorry.”
+- **Coin:** “COIN! YOUR ACCOUNTANT NOTICED.”
+- **Ghost eaten:** “GHOST DELETED. RIP.”
+- **Victory:** “You escaped. The ghosts filed a complaint.”
+
+Short toasts appear near the bottom of the screen (above the CRT scanlines) and never block gameplay. Text stays within the 480×270 retro viewport.
 
 ## Project Structure
 
@@ -110,6 +125,7 @@ Then open `http://localhost:4173`.
 | `03-maze-grid-pellets-walls` | `feature/03-maze-grid-pellets-walls` | Completed |
 | `04-ghosts-super-coin` | `feature/04-ghosts-super-coin` | Completed |
 | `05-crossover-polish-and-tests` | `feature/05-crossover-polish-and-tests` | Completed |
+| `06-comedy-pass` | `feature/06-comedy-pass` | Completed |
 
 ## Milestone Automation
 

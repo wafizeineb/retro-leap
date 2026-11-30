@@ -14,6 +14,13 @@ import {
 import { makePlatformerLevel } from "../levels/platformer.js";
 import { Player } from "./Player.js";
 
+const COIN_JOKES = ["+50 · COIN. TAXABLE.", "COIN! YOUR ACCOUNTANT NOTICED."];
+const STOMP_JOKES = ["SLIME FLATTENED. SORRY.", "+100 · SLIME UNION NOTIFIED."];
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
 class Camera {
   constructor() {
     this.x = 0;
@@ -175,6 +182,7 @@ export class PlatformerScene {
       if (rectsOverlap(player.rect, coin)) {
         coin.collected = true;
         this.game.collectCoin();
+        this.game.showToast(pick(COIN_JOKES), 1);
         this.game.audio.beep(880, 0.05, "square", 0.02, 220);
       }
     }
@@ -217,6 +225,7 @@ export class PlatformerScene {
         enemy.squash = 0.25;
         player.vy = -280;
         this.game.addScore(100);
+        this.game.showToast(pick(STOMP_JOKES));
         this.game.audio.beep(220, 0.06, "square", 0.03, 180);
       } else {
         this.hurtPlayer();
@@ -231,6 +240,7 @@ export class PlatformerScene {
     this.player.vx = 0;
     this.player.vy = -380;
     this.camera.shake(4, 0.25);
+    this.game.showToast("OUCH. SLIMES CHARGE RENT.", 1.6);
     this.game.killPlayer();
   }
 
