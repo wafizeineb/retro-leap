@@ -202,3 +202,50 @@ export function drawPanel(ctx, { x, y, w, h, fill = COLORS.ui, border = COLORS.u
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
 }
+
+export function drawMazeWall(ctx, wall) {
+  ctx.fillStyle = "#241451";
+  ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+  ctx.fillStyle = COLORS.mazeWall;
+  ctx.fillRect(wall.x + 1, wall.y + 1, wall.w - 2, wall.h - 2);
+  ctx.fillStyle = COLORS.mazeWallLight;
+  ctx.fillRect(wall.x + 2, wall.y + 2, wall.w - 4, 2);
+  ctx.fillStyle = COLORS.spike;
+  ctx.beginPath();
+  ctx.moveTo(wall.x + 4, wall.y + wall.h - 4);
+  ctx.lineTo(wall.x + wall.w / 2, wall.y + 5);
+  ctx.lineTo(wall.x + wall.w - 4, wall.y + wall.h - 4);
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function drawPellet(ctx, pellet) {
+  if (pellet.collected) return;
+  ctx.fillStyle = COLORS.pellet;
+  ctx.fillRect(pellet.rect.x, pellet.rect.y, pellet.rect.w, pellet.rect.h);
+}
+
+export function drawSuperCoin(ctx, superCoin, time = 0) {
+  if (superCoin.collected) return;
+  const pulse = Math.sin(time * 8) > 0 ? 0 : 1;
+  const { x, y, w, h } = superCoin.rect;
+  ctx.fillStyle = COLORS.superCoinDark;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = pulse ? COLORS.superCoin : "#ffffff";
+  ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+}
+
+export function drawExit(ctx, exit, open) {
+  const { x, y, w, h } = exit.rect;
+  ctx.fillStyle = open ? COLORS.player : COLORS.enemyDark;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = open ? "#ffffff" : COLORS.ui;
+  ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+  ctx.font = "6px 'Press Start 2P', monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = open ? COLORS.ui : COLORS.text;
+  ctx.fillText("EXIT", x + w / 2, y + h / 2 + 1);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+}
